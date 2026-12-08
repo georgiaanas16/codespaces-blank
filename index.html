@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111522">
+  <title>Tic Tac Toe — One More Round</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111522;
+      color: #f5f4f0;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --muted: #9b9eae;
+      --line: #292e40;
+      --panel: #191e2d;
+      --mint: #85f0c2;
+      --pink: #ff91af;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px 18px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(80, 90, 150, .19), transparent 55%),
+        #111522;
+    }
+
+    button { font: inherit; }
+
+    .game {
+      width: min(100%, 440px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--mint);
+      font-size: .73rem;
+      font-weight: 750;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 11vw, 3.65rem);
+      font-weight: 850;
+      letter-spacing: -.075em;
+      line-height: 1;
+    }
+
+    .subtitle {
+      margin: 12px 0 28px;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 5px;
+      margin-bottom: 23px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #151927;
+    }
+
+    .mode-button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s, color .18s, transform .18s;
+    }
+
+    .mode-button:hover { color: #fff; }
+    .mode-button:active { transform: scale(.98); }
+    .mode-button[aria-pressed="true"] {
+      background: #292f43;
+      color: #fff;
+      box-shadow: 0 2px 8px #0003;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .score {
+      padding: 12px 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--panel);
+      transition: border-color .2s, background .2s;
+    }
+
+    .score.active {
+      border-color: #85f0c277;
+      background: #1b2b30;
+    }
+
+    .score-label {
+      display: block;
+      color: var(--muted);
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      display: block;
+      margin-top: 3px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .status .x { color: var(--mint); }
+    .status .o { color: var(--pink); }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #151927;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      border: 1px solid #30364a;
+      border-radius: 12px;
+      background: #1c2232;
+      color: var(--mint);
+      font-size: clamp(3.2rem, 17vw, 5rem);
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .16s, border-color .16s, transform .16s;
+    }
+
+    .cell:not(:disabled):hover {
+      transform: translateY(-2px);
+      border-color: #85f0c277;
+      background: #232b3e;
+    }
+
+    .cell.o { color: var(--pink); }
+    .cell:disabled { cursor: default; }
+    .cell.winner {
+      border-color: var(--mint);
+      background: #263d3d;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .action-button {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid #343a4e;
+      border-radius: 11px;
+      background: #202638;
+      color: #f5f4f0;
+      font-size: .86rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background .18s, transform .18s;
+    }
+
+    .action-button:hover { background: #2a3247; }
+    .action-button:active { transform: scale(.97); }
+
+    .hint {
+      margin: 21px 0 0;
+      color: #777d90;
+      font-size: .76rem;
+    }
+
+    @media (max-width: 370px) {
+      .board { gap: 7px; padding: 7px; }
+      .scoreboard { gap: 6px; }
+      .score { padding-inline: 4px; }
+      .score-label { font-size: .63rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <p class="eyebrow">The classic, one more time</p>
+    <h1>Tic Tac Toe</h1>
+    <p class="subtitle">Three in a row. You know the drill.</p>
+
+    <div class="mode-switch" role="group" aria-label="Choose game mode">
+      <button class="mode-button" type="button" data-mode="computer" aria-pressed="true">Vs. Computer</button>
+      <button class="mode-button" type="button" data-mode="two-player" aria-pressed="false">Two Players</button>
+    </div>
+
+    <section class="scoreboard" aria-label="Score">
+      <div class="score active" id="score-x">
+        <span class="score-label" id="label-x">You · X</span>
+        <span class="score-value" id="value-x">0</span>
+      </div>
+      <div class="score" id="score-draw">
+        <span class="score-label">Draws</span>
+        <span class="score-value" id="value-draw">0</span>
+      </div>
+      <div class="score" id="score-o">
+        <span class="score-label" id="label-o">Computer · O</span>
+        <span class="score-value" id="value-o">0</span>
+      </div>
+    </section>
+
+    <p class="status" id="status" aria-live="polite">Your turn <span class="x">(X)</span></p>
+    <div class="board" id="board" role="group" aria-label="Tic tac toe board"></div>
+
+    <div class="actions">
+      <button class="action-button" id="new-round" type="button">New round</button>
+      <button class="action-button" id="reset-score" type="button">Reset score</button>
+    </div>
+    <p class="hint">Pick a square to make your move.</p>
+    <p class="hint" id="save-status" aria-live="polite">Game saves automatically in this browser.</p>
+  </main>
+
+  <script>
+    const boardElement = document.querySelector("#board");
+    const statusElement = document.querySelector("#status");
+    const saveStatusElement = document.querySelector("#save-status");
+    const modeButtons = [...document.querySelectorAll(".mode-button")];
+    const storageKey = "tic-tac-toe-game-v1";
+    const winLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let mode = "computer";
+    let gameOver = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    function winnerFor(cells) {
+      for (const line of winLines) {
+        const [a, b, c] = line;
+        if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+          return { player: cells[a], line };
+        }
+      }
+      return null;
+    }
+
+    function saveGame() {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify({
+          board,
+          currentPlayer,
+          mode,
+          gameOver,
+          scores
+        }));
+      } catch (error) {
+        saveStatusElement.textContent = "Unable to save in this browser. Check browser storage settings.";
+        console.error("Could not save the game to browser storage.", error);
+      }
+    }
+
+    function loadGame() {
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (!saved) return false;
+
+        const state = JSON.parse(saved);
+        const counts = Array.isArray(state?.board)
+          ? state.board.reduce((total, cell) => {
+            if (cell === "X") total.X++;
+            if (cell === "O") total.O++;
+            return total;
+          }, { X: 0, O: 0 })
+          : null;
+        const winningPlayers = Array.isArray(state?.board)
+          ? winLines
+            .filter(([a, b, c]) => state.board[a] && state.board[a] === state.board[b] && state.board[a] === state.board[c])
+            .map(([a]) => state.board[a])
+          : [];
+        const winner = winningPlayers[0];
+        const valid = state && typeof state === "object"
+          && (state.mode === "computer" || state.mode === "two-player")
+          && Array.isArray(state.board) && state.board.length === 9
+          && state.board.every(cell => cell === "" || cell === "X" || cell === "O")
+          && counts && (counts.X === counts.O || counts.X === counts.O + 1)
+          && winningPlayers.every(player => player === winner)
+          && typeof state.gameOver === "boolean"
+          && state.gameOver === (Boolean(winner) || state.board.every(Boolean))
+          && state.currentPlayer === (winner || (state.gameOver
+            ? counts.X > counts.O ? "X" : "O"
+            : counts.X === counts.O ? "X" : "O"))
+          && ["X", "O", "draw"].every(player => Number.isInteger(state.scores?.[player]) && state.scores[player] >= 0);
+
+        if (!valid) {
+          saveStatusElement.textContent = "The saved game was invalid; a new game has started.";
+          console.error("The saved game has an invalid state and was not restored.");
+          return false;
+        }
+
+        board = state.board;
+        currentPlayer = state.currentPlayer;
+        mode = state.mode;
+        gameOver = state.gameOver;
+        scores = state.scores;
+        modeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+        return true;
+      } catch (error) {
+        saveStatusElement.textContent = "Could not load the saved game; a new game has started.";
+        console.error("Could not load the game from browser storage.", error);
+        return false;
+      }
+    }
+
+    function updateStatus() {
+      const winner = winnerFor(board);
+      if (winner) {
+        setStatus(mode === "computer"
+          ? winner.player === "X" ? 'You win! <span class="x">🎉</span>' : 'Computer wins <span class="o">this round.</span>'
+          : `<span class="${winner.player.toLowerCase()}">${winner.player === "X" ? "Player 1" : "Player 2"} wins!</span>`);
+        winner.line.forEach(index => boardElement.children[index].classList.add("winner"));
+      } else if (gameOver) {
+        setStatus("It's a draw. Good game!");
+      } else if (mode === "computer" && currentPlayer === "O") {
+        setStatus('Computer is thinking <span class="o">...</span>');
+        window.setTimeout(computerMove, 280);
+      } else {
+        setStatus(mode === "computer" ? 'Your turn <span class="x">(X)</span>' : `Player ${currentPlayer === "X" ? "1" : "2"}'s turn <span class="${currentPlayer.toLowerCase()}">(${currentPlayer})</span>`);
+      }
+    }
+
+    function setStatus(message) {
+      statusElement.innerHTML = message;
+    }
+
+    function render() {
+      boardElement.replaceChildren();
+      board.forEach((value, index) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `cell${value ? ` ${value.toLowerCase()}` : ""}`;
+        cell.textContent = value;
+        cell.disabled = gameOver || Boolean(value) || (mode === "computer" && currentPlayer === "O");
+        cell.setAttribute("aria-label", value ? `Square ${index + 1}: ${value}` : `Square ${index + 1}: empty`);
+        cell.addEventListener("click", () => play(index));
+        boardElement.append(cell);
+      });
+
+      document.querySelector("#value-x").textContent = scores.X;
+      document.querySelector("#value-o").textContent = scores.O;
+      document.querySelector("#value-draw").textContent = scores.draw;
+      document.querySelector("#label-x").textContent = mode === "computer" ? "You · X" : "Player 1 · X";
+      document.querySelector("#label-o").textContent = mode === "computer" ? "Computer · O" : "Player 2 · O";
+      document.querySelector("#score-x").classList.toggle("active", !gameOver && currentPlayer === "X");
+      document.querySelector("#score-o").classList.toggle("active", !gameOver && currentPlayer === "O");
+      if (gameOver) {
+        const winner = winnerFor(board);
+        winner?.line.forEach(index => boardElement.children[index].classList.add("winner"));
+      }
+    }
+
+    function finishRound(winner) {
+      gameOver = true;
+      if (winner) {
+        scores[winner.player]++;
+        saveGame();
+        setStatus(mode === "computer"
+          ? winner.player === "X" ? 'You win! <span class="x">🎉</span>' : 'Computer wins <span class="o">this round.</span>'
+          : `<span class="${winner.player.toLowerCase()}">${winner.player === "X" ? "Player 1" : "Player 2"} wins!</span>`);
+        render();
+        winner.line.forEach(index => boardElement.children[index].classList.add("winner"));
+      } else {
+        scores.draw++;
+        saveGame();
+        setStatus("It's a draw. Good game!");
+        render();
+      }
+    }
+
+    function play(index, isComputerMove = false) {
+      if (gameOver || board[index] || (mode === "computer" && currentPlayer === "O" && !isComputerMove)) return;
+      board[index] = currentPlayer;
+
+      const winner = winnerFor(board);
+      if (winner) {
+        finishRound(winner);
+        return;
+      }
+      if (board.every(Boolean)) {
+        finishRound(null);
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      saveGame();
+      render();
+      if (mode === "computer" && currentPlayer === "O") {
+        setStatus('Computer is thinking <span class="o">...</span>');
+        window.setTimeout(computerMove, 280);
+      } else {
+        setStatus(mode === "computer" ? 'Your turn <span class="x">(X)</span>' : `Player ${currentPlayer === "X" ? "1" : "2"}'s turn <span class="${currentPlayer.toLowerCase()}">(${currentPlayer})</span>`);
+      }
+    }
+
+    function bestMove(cells, player, depth = 0) {
+      const winner = winnerFor(cells);
+      if (winner) return winner.player === "O" ? 10 - depth : depth - 10;
+      if (cells.every(Boolean)) return 0;
+
+      let best = player === "O" ? -Infinity : Infinity;
+      for (let i = 0; i < cells.length; i++) {
+        if (cells[i]) continue;
+        cells[i] = player;
+        const score = bestMove(cells, player === "O" ? "X" : "O", depth + 1);
+        cells[i] = "";
+        best = player === "O" ? Math.max(best, score) : Math.min(best, score);
+      }
+      return best;
+    }
+
+    function computerMove() {
+      if (gameOver || mode !== "computer" || currentPlayer !== "O") return;
+      let chosenIndex = -1;
+      let highestScore = -Infinity;
+      for (let i = 0; i < board.length; i++) {
+        if (board[i]) continue;
+        board[i] = "O";
+        const score = bestMove(board, "X");
+        board[i] = "";
+        if (score > highestScore) {
+          highestScore = score;
+          chosenIndex = i;
+        }
+      }
+      if (chosenIndex !== -1) play(chosenIndex, true);
+    }
+
+    function newRound() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      setStatus(mode === "computer" ? 'Your turn <span class="x">(X)</span>' : "Player 1's turn <span class=\"x\">(X)</span>");
+      saveGame();
+      render();
+      boardElement.querySelector(".cell")?.focus();
+    }
+
+    modeButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        if (mode === button.dataset.mode) return;
+        mode = button.dataset.mode;
+        modeButtons.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+        scores = { X: 0, O: 0, draw: 0 };
+        newRound();
+      });
+    });
+
+    document.querySelector("#new-round").addEventListener("click", newRound);
+    document.querySelector("#reset-score").addEventListener("click", () => {
+      scores = { X: 0, O: 0, draw: 0 };
+      newRound();
+    });
+
+    loadGame();
+    render();
+    updateStatus();
+  </script>
+</body>
+</html>
